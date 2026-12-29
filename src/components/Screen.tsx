@@ -1,4 +1,3 @@
-import { useNavigation } from 'expo-router';
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,8 +9,8 @@ type Props = { title?: string; scroll?: boolean; footer?: ReactNode; children?: 
 
 export function Screen({ title, scroll = true, footer, children }: Props) {
   const { status, errorMessage } = useStore();
-  // Abas não têm header (precisam do topo); telas da Stack têm header e precisam da base.
-  const inTabs = useNavigation().getState()?.type === 'tab';
+  // Só as abas passam título: não têm header e precisam do topo; as telas da Stack precisam da base.
+  const inTabs = title !== undefined;
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [offset, setOffset] = useState(0);
 
