@@ -1,11 +1,30 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, use, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { AppState } from 'react-native';
 
 import { validateMemory } from '../domain/memories';
+import { DEFAULT_SETTINGS, parseSettings, planReminders } from '../domain/reminders';
 import { validateTask } from '../domain/tasks';
-import type { FieldErrors, Memory, MemoryInput, Task, TaskInput } from '../domain/types';
+import type { FieldErrors, Memory, MemoryInput, Settings, Task, TaskInput } from '../domain/types';
 import { removePhoto } from './photos';
+import {
+  getPermission,
+  remindersSupported,
+  requestPermission,
+  syncReminders,
+  type ReminderPermission,
+} from './reminders';
 import { createRepository, READ_ERROR } from './repository';
+import { loadSettings, storeSettings } from './settings';
 
 type SaveResult<I> = { ok: true } | { ok: false; errors: FieldErrors<I> };
 
@@ -14,9 +33,13 @@ interface State {
   errorMessage: string | null;
   memories: Memory[];
   tasks: Task[];
+  settings: Settings;
 }
 
 interface Store extends State {
+  permission: ReminderPermission;
+  reminderError: string | null;
+  saveSettings(next: Settings): Promise<void>;
   saveMemory(id: string, input: MemoryInput): Promise<SaveResult<MemoryInput>>;
   saveTask(id: string, input: TaskInput): Promise<SaveResult<TaskInput>>;
   deleteMemory(id: string): Promise<void>;
@@ -26,6 +49,7 @@ interface Store extends State {
 }
 
 const repository = createRepository(AsyncStorage);
+const REMINDER_ERROR = 'Não foi possível criar o aviso. Suas tarefas continuam salvas.';
 const StoreContext = createContext<Store | null>(null);
 
 // A alteração já foi gravada: falhar ao apagar o arquivo antigo só deixa um órfão.
@@ -43,13 +67,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     errorMessage: null,
     memories: [],
     tasks: [],
+    settings: DEFAULT_SETTINGS,
   });
+  const [permission, setPermission] = useState<ReminderPermission>('undetermined');
+  const [reminderError, setReminderError] = useState<string | null>(null);
+  const latest = useRef({ tasks: state.tasks, settings: state.settings });
+  const reminderQueue = useRef<Promise<void>>(Promise.resolve());
+
+  // Pedidos de permissão e sincronizações em fila; a falha vira aviso na tela, não erro de salvamento.
+  const enqueueReminders = useCallback((job: () => Promise<void>) => {
+    if (!remindersSupported) return;
+    reminderQueue.current = reminderQueue.current.then(job).catch(() => {
+      console.warn('Não foi possível atualizar os avisos de lembrete.');
+      setReminderError(REMINDER_ERROR);
+    });
+  }, []);
+
+  const reconcile = useCallback(
+    (canAsk: boolean) => {
+      enqueueReminders(async () => {
+        const plan = () => {
+          const { tasks, settings } = latest.current;
+          return planReminders(tasks, settings, new Date());
+        };
+        let current = await getPermission();
+        if (canAsk && current === 'undetermined' && plan().length > 0) {
+          current = await requestPermission();
+        }
+        setPermission(current);
+        await syncReminders(current === 'granted' ? plan() : []);
+        setReminderError(null);
+      });
+    },
+    [enqueueReminders],
+  );
 
   useEffect(() => {
     let active = true;
-    Promise.all([repository.read('memories'), repository.read('tasks')]).then(
-      ([memories, tasks]) => {
-        if (active) setState({ status: 'ready', errorMessage: null, memories, tasks });
+    Promise.all([repository.read('memories'), repository.read('tasks'), loadSettings()]).then(
+      ([memories, tasks, settings]) => {
+        if (active) {
+          setState({ status: 'ready', errorMessage: null, memories, tasks, settings });
+        }
       },
       () => {
         if (active) setState((s) => ({ ...s, status: 'error', errorMessage: READ_ERROR }));
@@ -60,7 +119,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const { status } = state;
+  const { status, tasks, settings } = state;
+
+  useEffect(() => {
+    if (status !== 'ready') return;
+    latest.current = { tasks, settings };
+    reconcile(true);
+  }, [status, tasks, settings, reconcile]);
+
+  // Ao voltar ao app a permissão pode ter mudado nos ajustes do sistema; aqui nunca se pede.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') reconcile(false);
+    });
+    return () => subscription.remove();
+  }, [status, reconcile]);
+
   const actions = useMemo(() => {
     const assertReady = () => {
       if (status !== 'ready') {
@@ -71,6 +146,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const setTasks = (tasks: Task[]) => setState((s) => ({ ...s, tasks }));
 
     return {
+      async saveSettings(next: Settings) {
+        assertReady();
+        const value = parseSettings(next);
+        await storeSettings(value);
+        // Enfileirado antes da sincronização disparada pela mudança de estado.
+        if (value.remindersEnabled && !latest.current.settings.remindersEnabled) {
+          enqueueReminders(async () => {
+            if ((await getPermission()) !== 'granted') setPermission(await requestPermission());
+          });
+        }
+        setState((s) => ({ ...s, settings: value }));
+      },
       async saveMemory(id: string, input: MemoryInput): Promise<SaveResult<MemoryInput>> {
         assertReady();
         const result = validateMemory(input);
@@ -120,9 +207,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setTasks(await repository.patch('tasks', id, (t) => ({ ...t, done: !t.done })));
       },
     };
-  }, [status]);
+  }, [status, enqueueReminders]);
 
-  const value = useMemo(() => ({ ...state, ...actions }), [state, actions]);
+  const value = useMemo(
+    () => ({ ...state, permission, reminderError, ...actions }),
+    [state, permission, reminderError, actions],
+  );
 
   return <StoreContext value={value}>{children}</StoreContext>;
 }
