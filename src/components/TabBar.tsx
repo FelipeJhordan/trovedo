@@ -6,6 +6,7 @@ import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CreateSheet } from './CreateSheet';
+import { PressableScale } from './motion';
 import { colors, space } from './theme';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -64,14 +65,14 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
   tabs.splice(
     2,
     0,
-    <Pressable
+    <PressableScale
       key="create"
       accessibilityRole="button"
       accessibilityLabel="Criar"
       onPress={() => setCreating(true)}
-      style={({ pressed }) => [styles.create, pressed && styles.pressed]}>
+      style={styles.create}>
       <Plus color={colors.onPrimary} size={28} strokeWidth={2} />
-    </Pressable>,
+    </PressableScale>,
   );
 
   return (
@@ -109,5 +110,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.primary,
   },
-  pressed: { opacity: 0.7 },
 });

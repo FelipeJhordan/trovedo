@@ -10,6 +10,8 @@
 - [x] 2.3 Reorganizar a tela Início
 - [x] 2.4 Revisar Lembranças, Tarefas, formulários e Ajustes no tema escuro
 
+- [x] 2.6 Animações de toque, entrada e menu, respeitando reduzir movimento
+
 ## 3. Entrega
 
 - [x] 3.1 Testes, typecheck, lint, export Android e `openspec validate`

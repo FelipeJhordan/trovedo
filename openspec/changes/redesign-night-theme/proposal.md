@@ -7,9 +7,10 @@ O visual atual parece padrão e pouco moderno. A direção escolhida foi "A, noi
 - Tema escuro único em todas as telas.
 - Início reorganizado: frase do dia, destaque da próxima tarefa, lista do dia e lembranças recentes.
 - Barra de abas flutuante com botão de criar no centro.
+- Animações discretas: toque, entrada dos itens da Início e menu de criar.
 - **BREAKING** (visual): saem da tela Início os quatro totais e os botões "Nova tarefa", "Nova lembrança" e "Ajustes".
 
-Fora do escopo: tema claro, fontes novas, animações, mudanças nos dados ou nos lembretes.
+Fora do escopo: tema claro, fontes novas, transições entre telas, mudanças nos dados ou nos lembretes.
 
 ## Capabilities
 

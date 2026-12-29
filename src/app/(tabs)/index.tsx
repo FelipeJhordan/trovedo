@@ -6,6 +6,7 @@ import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { formatDue } from '../../components/formatDue';
 import { Grid } from '../../components/Grid';
+import { Appear } from '../../components/motion';
 import { Screen } from '../../components/Screen';
 import { cardRadius, colors, radius, space } from '../../components/theme';
 import { resolvePhoto } from '../../data/photos';
@@ -67,31 +68,35 @@ export default function HomeScreen() {
       {firstUse && <EmptyState title="Seu baú está vazio" hint="Toque no + para criar uma tarefa ou lembrança." />}
 
       {featured && (
-        <Card
-          style={styles.featured}
-          onPress={() => router.push(`/task/${featured.id}`)}
-          accessibilityLabel={`Próxima tarefa ${featured.title}, ${dueLabel(featured, today)}`}>
-          <Text style={styles.featuredMeta}>Próxima · {dueLabel(featured, today)}</Text>
-          <Text style={styles.featuredTitle} numberOfLines={2}>
-            {featured.title}
-          </Text>
-        </Card>
+        <Appear key={featured.id}>
+          <Card
+            style={styles.featured}
+            onPress={() => router.push(`/task/${featured.id}`)}
+            accessibilityLabel={`Próxima tarefa ${featured.title}, ${dueLabel(featured, today)}`}>
+            <Text style={styles.featuredMeta}>Próxima · {dueLabel(featured, today)}</Text>
+            <Text style={styles.featuredTitle} numberOfLines={2}>
+              {featured.title}
+            </Text>
+          </Card>
+        </Appear>
       )}
 
-      {following.map((task) => (
-        <Card
-          key={task.id}
-          style={styles.item}
-          onPress={() => router.push(`/task/${task.id}`)}
-          accessibilityLabel={`Tarefa ${task.title}, ${dueLabel(task, today)}`}>
-          <Text style={styles.title} numberOfLines={2}>
-            {task.title}
-          </Text>
-          <Text style={isOverdue(task, today) ? styles.danger : styles.muted}>{dueLabel(task, today)}</Text>
-        </Card>
+      {following.map((task, index) => (
+        <Appear key={task.id} order={index + 1}>
+          <Card
+            style={styles.item}
+            onPress={() => router.push(`/task/${task.id}`)}
+            accessibilityLabel={`Tarefa ${task.title}, ${dueLabel(task, today)}`}>
+            <Text style={styles.title} numberOfLines={2}>
+              {task.title}
+            </Text>
+            <Text style={isOverdue(task, today) ? styles.danger : styles.muted}>{dueLabel(task, today)}</Text>
+          </Card>
+        </Appear>
       ))}
 
       {summary.recentMemories.length > 0 && (
+        <Appear order={4}>
         <View style={styles.section}>
           <Text style={styles.heading} accessibilityRole="header">
             Lembranças recentes
@@ -113,6 +118,7 @@ export default function HomeScreen() {
             ))}
           </Grid>
         </View>
+        </Appear>
       )}
     </Screen>
   );

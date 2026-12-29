@@ -32,3 +32,14 @@ O sistema SHALL oferecer uma barra flutuante com as três abas e um botão centr
 #### Scenario: Teclado aberto
 - **WHEN** o teclado está visível
 - **THEN** a barra não aparece sobre os campos
+
+### Requirement: Animações discretas
+O sistema SHALL animar o toque em botões e cartões, a entrada dos itens da tela Início e a abertura do menu de criar, com duração de até 300 ms por elemento, e MUST NOT animar quando o aparelho pede redução de movimento.
+
+#### Scenario: Toque em um cartão
+- **WHEN** a pessoa pressiona um botão ou cartão
+- **THEN** ele encolhe levemente e volta ao soltar
+
+#### Scenario: Reduzir movimento
+- **WHEN** a redução de movimento está ativa no aparelho
+- **THEN** o conteúdo aparece direto, sem deslocamento nem mudança de escala

@@ -29,6 +29,8 @@ Tokens (contraste medido sobre `surface`):
 - `userInterfaceStyle: dark` com `expo-system-ui`, para teclado e diálogos do sistema acompanharem.
 - Totais e favoritas continuam em `summarize`; só deixam de aparecer na Início.
 
+- Animações com o `Animated` do React Native, sem dependência nova; `AccessibilityInfo` informa a redução de movimento.
+
 ## Risks / Trade-offs
 
 - [Barra flutuante cobrir conteúdo] → reservar no `Screen` a altura da barra e a área segura.
