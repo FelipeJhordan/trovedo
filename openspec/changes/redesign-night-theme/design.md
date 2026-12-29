@@ -6,7 +6,7 @@ As cores vêm de `src/components/theme.ts`; a barra é a de `expo-router/js-tabs
 
 **Goals:** visual da opção A com o mínimo de código novo.
 
-**Non-Goals:** alternar temas; adicionar dependências; a barra de progresso do mockup (não representa nenhum dado).
+**Non-Goals:** alternar temas; a barra de progresso do mockup (não representa nenhum dado).
 
 ## Decisions
 
@@ -24,9 +24,9 @@ Tokens (contraste medido sobre `surface`):
 | border | `#6B7280` | contorno de inputs (3,6:1) |
 
 - Raios: 20 em cards, 16 em itens, pílula na barra.
-- Fonte do sistema e `Ionicons`, já presentes.
+- Fonte do sistema. Ícones Lucide (`lucide-react-native`, sobre `react-native-svg`), traço 1,75, no lugar de `Ionicons`.
 - Barra: `tabBar` próprio nas abas; o botão central abre um diálogo de escolha, sem rota nova.
-- `userInterfaceStyle: dark`, para teclado e diálogos do sistema acompanharem.
+- `userInterfaceStyle: dark` com `expo-system-ui`, para teclado e diálogos do sistema acompanharem.
 - Totais e favoritas continuam em `summarize`; só deixam de aparecer na Início.
 
 ## Risks / Trade-offs

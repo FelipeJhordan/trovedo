@@ -9,7 +9,7 @@ O visual atual parece padrão e pouco moderno. A direção escolhida foi "A, noi
 - Barra de abas flutuante com botão de criar no centro.
 - **BREAKING** (visual): saem da tela Início os quatro totais e os botões "Nova tarefa", "Nova lembrança" e "Ajustes".
 
-Fora do escopo: tema claro, fontes ou bibliotecas de ícones novas, animações, mudanças nos dados ou nos lembretes.
+Fora do escopo: tema claro, fontes novas, animações, mudanças nos dados ou nos lembretes.
 
 ## Capabilities
 
@@ -21,6 +21,6 @@ Fora do escopo: tema claro, fontes ou bibliotecas de ícones novas, animações,
 
 ## Impact
 
-`theme.ts`, componentes, telas e `app.json`. Sem dependências novas.
+`theme.ts`, componentes, telas e `app.json`. Novas dependências, pedidas pelo dono para ícones mais modernos: `lucide-react-native` e `react-native-svg`. `expo-system-ui`, para o Android respeitar o tema escuro do sistema no app.
 
 Depende de `add-task-reminders` (tela Ajustes, horário). `home-overview` ainda está em `add-memories-and-tasks`, que precisa ser arquivada antes desta, com ordem do dono.
