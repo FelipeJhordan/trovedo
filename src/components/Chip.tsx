@@ -1,17 +1,18 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
+import { PressableScale } from './motion';
 import { colors, space } from './theme';
 
 export function Chip({ label, selected = false, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       aria-selected={selected}
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}>
+      style={[styles.chip, selected && styles.selected]}>
       <Text style={[styles.label, selected && styles.selectedLabel]}>{label}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -28,7 +29,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   selected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  pressed: { opacity: 0.7 },
   label: { color: colors.text, fontSize: 15, fontWeight: '500' },
   selectedLabel: { color: colors.onPrimary },
 });

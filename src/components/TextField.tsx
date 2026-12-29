@@ -11,6 +11,8 @@ export function TextField({ label, error, style, multiline, ...props }: TextInpu
         accessibilityHint={error}
         aria-invalid={!!error}
         placeholderTextColor={colors.muted}
+        cursorColor={colors.primary}
+        selectionColor={colors.primary}
         multiline={multiline}
         {...props}
         style={[styles.input, multiline && styles.multiline, !!error && styles.invalid, style]}

@@ -53,7 +53,8 @@ export default function SettingsScreen() {
           accessibilityLabel="Lembretes de tarefas"
           value={settings.remindersEnabled}
           onValueChange={(remindersEnabled) => save({ remindersEnabled })}
-          trackColor={{ true: colors.primary }}
+          trackColor={{ false: colors.border, true: colors.primary }}
+          thumbColor={colors.text}
         />
       </View>
 

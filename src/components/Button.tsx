@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
+import { PressableScale } from './motion';
 import { colors, radius, space } from './theme';
 
 type Props = {
@@ -13,15 +14,15 @@ type Props = {
 
 export function Button({ title, onPress, variant = 'primary', disabled = false, fill = false }: Props) {
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={title}
       aria-disabled={disabled}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, styles[variant], pressed && styles.pressed, disabled && styles.disabled, fill && styles.fill]}>
+      style={[styles.button, styles[variant], disabled && styles.disabled, fill && styles.fill]}>
       <Text style={[styles.label, variant === 'secondary' && styles.secondaryLabel]}>{title}</Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -39,7 +40,6 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: colors.surface, borderColor: colors.border },
   danger: { backgroundColor: colors.danger, borderColor: colors.danger },
   fill: { flexGrow: 1 },
-  pressed: { opacity: 0.7 },
   disabled: { opacity: 0.45 },
   label: { color: colors.onPrimary, fontSize: 16, fontWeight: '600', textAlign: 'center' },
   secondaryLabel: { color: colors.text },

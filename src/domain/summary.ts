@@ -9,7 +9,10 @@ export function summarize(memories: Memory[], tasks: Task[], today: string) {
     overdue: pending.filter((task) => isOverdue(task, today)).length,
     memories: memories.length,
     favorites: memories.filter((memory) => memory.favorite).length,
-    nextTasks: pending.slice(0, 3),
-    recentMemories: sortMemories(memories).slice(0, 4),
+    // vencidas e de hoje
+    dueToday: pending.filter((task) => task.due !== null && task.due <= today).length,
+    // a primeira é o destaque da tela Início
+    nextTasks: pending.slice(0, 4),
+    recentMemories: sortMemories(memories).slice(0, 2),
   };
 }
