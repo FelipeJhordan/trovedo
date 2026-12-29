@@ -1,4 +1,5 @@
 // Puro (sem React/Expo): o armazenamento é injetado para rodar em `node --test`.
+import { parseTime } from '../domain/reminders.ts';
 import type { Memory, Task } from '../domain/types.ts';
 
 export interface KeyValueStorage {
@@ -26,6 +27,7 @@ type Fields = Record<string, unknown>;
 
 const isText = (value: unknown): value is string => typeof value === 'string';
 const isDate = (value: unknown) => isText(value) && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const isTime = (value: unknown) => isText(value) && parseTime(value) === value;
 const isRecord = (value: unknown): value is Fields =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const hasBase = (item: Fields) =>
@@ -42,6 +44,7 @@ const validators: Record<CollectionName, (item: Fields) => boolean> = {
     hasBase(item) &&
     isText(item.notes) &&
     (item.due === null || isDate(item.due)) &&
+    (item.dueTime === undefined || item.dueTime === null || isTime(item.dueTime)) &&
     ['low', 'medium', 'high'].includes(item.priority as string) &&
     typeof item.done === 'boolean',
 };
@@ -55,7 +58,9 @@ function parse<K extends CollectionName>(name: K, raw: string): Collections[K][]
   if (!data.items.every((item) => isRecord(item) && validators[name](item))) {
     throw new Error('Item inválido');
   }
-  return data.items as Collections[K][];
+  // Tarefas salvas antes do horário do prazo não têm o campo.
+  const items = name === 'tasks' ? data.items.map((item) => ({ dueTime: null, ...item })) : data.items;
+  return items as Collections[K][];
 }
 
 export function createRepository(storage: KeyValueStorage) {

@@ -19,6 +19,8 @@ export interface Task {
   notes: string;
   /** AAAA-MM-DD, fuso local */
   due: string | null;
+  /** HH:MM, 24 h */
+  dueTime: string | null;
   priority: Priority;
   done: boolean;
   createdAt: number;
@@ -38,8 +40,16 @@ export interface TaskInput {
   notes: string;
   /** DD/MM/AAAA ou vazio */
   dueText: string;
+  /** HH:MM ou vazio */
+  timeText: string;
   priority: Priority;
 }
 
 export type FieldErrors<T> = Partial<Record<keyof T, string>>;
 export type Validation<V, I> = { ok: true; value: V } | { ok: false; errors: FieldErrors<I> };
+
+export interface Settings {
+  remindersEnabled: boolean;
+  /** antecedência do aviso, em minutos */
+  leadMinutes: number;
+}

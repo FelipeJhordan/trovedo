@@ -34,6 +34,7 @@ const task = (id: string): Task => ({
   title: `Tarefa ${id}`,
   notes: '',
   due: null,
+  dueTime: null,
   priority: 'medium',
   done: false,
   createdAt: 1,
