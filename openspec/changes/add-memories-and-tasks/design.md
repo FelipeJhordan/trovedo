@@ -18,6 +18,10 @@ Projeto gerado com `create-expo-app` (Expo SDK 58, TypeScript). O `AGENTS.md` ex
 - **Datas:** texto `AAAA-MM-DD` no fuso local; entrada `DD/MM/AAAA` com atalhos, sem biblioteca de calendário.
 - **Layout:** grade própria de 2 colunas, espaçamento em múltiplos de 8.
 - **Testes:** `node --test` sobre `src/domain/` e `src/data/` (armazenamento injetado). Telas verificadas no navegador (web) e, pela pessoa dona, no celular.
+- **Contratos entre módulos:** `src/domain/` é puro; `src/data/store.tsx` expõe `useStore()` (salvar é upsert pelo id gerado ao abrir o formulário, o que impede duplicação); telas não acessam o armazenamento direto.
+- **Dados ilegíveis:** uma coleção com item inválido ou versão desconhecida é recusada inteira, sem gravar.
+- **Fotos órfãs:** falha ao apagar arquivo antigo é tolerada; a alteração do registro permanece.
+- **Entrada de data:** somente `DD/MM/AAAA`; textos são aparados. Empates de ordem usam a criação (lembrança mais nova, tarefa mais antiga primeiro).
 
 ## Segurança
 
