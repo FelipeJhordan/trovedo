@@ -5,12 +5,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStore } from '../data/store';
 import { colors, space } from './theme';
 
-type Props = { title?: string; scroll?: boolean; footer?: ReactNode; children?: ReactNode };
+type Props = { title?: string; header?: ReactNode; scroll?: boolean; footer?: ReactNode; children?: ReactNode };
 
-export function Screen({ title, scroll = true, footer, children }: Props) {
+export function Screen({ title, header, scroll = true, footer, children }: Props) {
   const { status, errorMessage } = useStore();
-  // Só as abas passam título: não têm header e precisam do topo; as telas da Stack precisam da base.
-  const inTabs = title !== undefined;
+  // Só as abas passam título ou cabeçalho próprio: precisam do topo; as telas da Stack precisam da base.
+  const inTabs = title !== undefined || header !== undefined;
   const ref = useRef<ComponentRef<typeof View>>(null);
   const [offset, setOffset] = useState(0);
 
@@ -38,12 +38,12 @@ export function Screen({ title, scroll = true, footer, children }: Props) {
               style={styles.fill}
               contentContainerStyle={styles.content}
               keyboardShouldPersistTaps="handled">
-              {title ? <Title text={title} /> : null}
+              {title ? <Title text={title} /> : header}
               {body}
             </ScrollView>
           ) : (
             <View style={[styles.fill, styles.content]}>
-              {title ? <Title text={title} /> : null}
+              {title ? <Title text={title} /> : header}
               {body}
             </View>
           )}

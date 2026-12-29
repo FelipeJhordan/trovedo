@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, radius, space } from './theme';
+import { cardRadius, colors, space } from './theme';
 
 type Props = {
   onPress?: () => void;
@@ -38,8 +38,8 @@ const styles = StyleSheet.create({
     gap: space(0.5),
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius,
+    borderColor: colors.surface,
+    borderRadius: cardRadius,
     overflow: 'hidden',
   },
   pressed: { opacity: 0.7 },

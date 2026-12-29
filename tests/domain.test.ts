@@ -141,20 +141,21 @@ test('atraso: só pendente com prazo anterior a hoje', () => {
 
 test('resumo vazio e com limites', () => {
   assert.deepEqual(summarize([], [], '2026-12-29'), {
-    pending: 0, overdue: 0, memories: 0, favorites: 0, nextTasks: [], recentMemories: [],
+    pending: 0, overdue: 0, memories: 0, favorites: 0, dueToday: 0, nextTasks: [], recentMemories: [],
   });
   const memories = [1, 2, 3, 4, 5].map((n) =>
     memory({ id: `m${n}`, date: `2026-01-0${n}`, favorite: n <= 2 }),
   );
-  const tasks = [1, 2, 3, 4].map((n) => task({ id: `t${n}`, due: `2026-12-${26 + n}` }));
+  const tasks = [1, 2, 3, 4, 5].map((n) => task({ id: `t${n}`, due: `2026-12-${26 + n}` }));
   tasks.push(task({ id: 'feita', done: true }));
   const result = summarize(memories, tasks, '2026-12-29');
-  assert.equal(result.pending, 4);
+  assert.equal(result.pending, 5);
+  assert.equal(result.dueToday, 3);
   assert.equal(result.overdue, 2);
   assert.equal(result.memories, 5);
   assert.equal(result.favorites, 2);
-  assert.deepEqual(ids(result.nextTasks), ['t1', 't2', 't3']);
-  assert.deepEqual(ids(result.recentMemories), ['m5', 'm4', 'm3', 'm2']);
+  assert.deepEqual(ids(result.nextTasks), ['t1', 't2', 't3', 't4']);
+  assert.deepEqual(ids(result.recentMemories), ['m5', 'm4']);
 });
 
 test('newId gera valores distintos', () => {

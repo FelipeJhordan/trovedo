@@ -1,18 +1,28 @@
 import { useRouter } from 'expo-router';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Settings } from 'lucide-react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
 import { formatDue } from '../../components/formatDue';
 import { Grid } from '../../components/Grid';
 import { Screen } from '../../components/Screen';
-import { colors, radius, space } from '../../components/theme';
+import { cardRadius, colors, radius, space } from '../../components/theme';
 import { resolvePhoto } from '../../data/photos';
 import { useStore } from '../../data/store';
 import { formatDateBR, todayISO } from '../../domain/dates';
 import { summarize } from '../../domain/summary';
 import { isOverdue } from '../../domain/tasks';
+import type { Task } from '../../domain/types';
+
+const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+
+function dueLabel(task: Task, today: string) {
+  if (task.due === null) return 'Sem prazo';
+  const due = formatDue(task.due, task.dueTime);
+  return isOverdue(task, today) ? `Atrasada: ${due}` : due;
+}
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -20,70 +30,66 @@ export default function HomeScreen() {
   const today = todayISO();
   const summary = summarize(memories, tasks, today);
   const firstUse = memories.length === 0 && tasks.length === 0;
+  const [featured, ...following] = summary.nextTasks;
+  const now = new Date();
 
-  const totals = [
-    { label: 'Pendentes', value: summary.pending },
-    { label: 'Atrasadas', value: summary.overdue },
-    { label: 'Lembranças', value: summary.memories },
-    { label: 'Favoritas', value: summary.favorites },
-  ];
+  const header = (
+    <View style={styles.header}>
+      <View style={styles.topRow}>
+        <Text style={styles.muted}>
+          {WEEKDAYS[now.getDay()]}, {now.getDate()} {MONTHS[now.getMonth()]}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ajustes"
+          onPress={() => router.push('/settings')}
+          style={styles.settings}>
+          <Settings size={22} color={colors.muted} strokeWidth={1.75} />
+        </Pressable>
+      </View>
+      <Text accessibilityRole="header" style={styles.hero}>
+        Seu dia,{'\n'}
+        <Text style={styles.accent}>
+          {summary.dueToday === 0 ? 'está livre.' : `${summary.dueToday} ${summary.dueToday === 1 ? 'coisa' : 'coisas'}.`}
+        </Text>
+      </Text>
+    </View>
+  );
 
   return (
-    <Screen title="Início">
+    <Screen header={header}>
       {reminderError ? (
         <Text accessibilityRole="alert" style={styles.danger}>
           {reminderError}
         </Text>
       ) : null}
 
-      <Grid>
-        {totals.map(({ label, value }) => (
-          <Card key={label} accessibilityLabel={`${label}: ${value}`}>
-            <Text style={styles.total}>{value}</Text>
-            <Text style={styles.muted}>{label}</Text>
-          </Card>
-        ))}
-      </Grid>
+      {firstUse && <EmptyState title="Seu baú está vazio" hint="Toque no + para criar uma tarefa ou lembrança." />}
 
-      {firstUse && (
-        <EmptyState
-          title="Seu baú está vazio"
-          hint="Crie sua primeira tarefa ou lembrança com os botões abaixo."
-        />
-      )}
-
-      <View style={styles.section}>
-        <Grid>
-          <Button fill title="Nova tarefa" onPress={() => router.push('/task/new')} />
-          <Button fill title="Nova lembrança" onPress={() => router.push('/memory/new')} />
-        </Grid>
-        <Button title="Ajustes" variant="secondary" onPress={() => router.push('/settings')} />
-      </View>
-
-      {summary.nextTasks.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.heading} accessibilityRole="header">
-            Próximas tarefas
+      {featured && (
+        <Card
+          style={styles.featured}
+          onPress={() => router.push(`/task/${featured.id}`)}
+          accessibilityLabel={`Próxima tarefa ${featured.title}, ${dueLabel(featured, today)}`}>
+          <Text style={styles.featuredMeta}>Próxima · {dueLabel(featured, today)}</Text>
+          <Text style={styles.featuredTitle} numberOfLines={2}>
+            {featured.title}
           </Text>
-          {summary.nextTasks.map((task) => {
-            const overdue = isOverdue(task, today);
-            const due = task.due === null ? 'Sem prazo' : formatDue(task.due, task.dueTime);
-            return (
-              <Card
-                key={task.id}
-                onPress={() => router.push(`/task/${task.id}`)}
-                accessibilityLabel={`Tarefa ${task.title}, ${due}${overdue ? ', atrasada' : ''}`}>
-                <Text style={styles.title} numberOfLines={2}>
-                  {task.title}
-                </Text>
-                <Text style={overdue ? styles.danger : styles.muted}>
-                  {overdue ? `Atrasada: ${due}` : due}
-                </Text>
-              </Card>
-            );
-          })}
-        </View>
+        </Card>
       )}
+
+      {following.map((task) => (
+        <Card
+          key={task.id}
+          style={styles.item}
+          onPress={() => router.push(`/task/${task.id}`)}
+          accessibilityLabel={`Tarefa ${task.title}, ${dueLabel(task, today)}`}>
+          <Text style={styles.title} numberOfLines={2}>
+            {task.title}
+          </Text>
+          <Text style={isOverdue(task, today) ? styles.danger : styles.muted}>{dueLabel(task, today)}</Text>
+        </Card>
+      ))}
 
       {summary.recentMemories.length > 0 && (
         <View style={styles.section}>
@@ -113,9 +119,17 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  section: { marginTop: space(2), gap: space(1) },
+  header: { gap: space(0.5) },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  settings: { width: 48, height: 48, alignItems: 'flex-end', justifyContent: 'center' },
+  hero: { fontSize: 36, lineHeight: 42, fontWeight: '700', letterSpacing: -1, color: colors.text },
+  accent: { color: colors.primary },
+  featured: { backgroundColor: colors.primary, borderColor: colors.primary, padding: space(2.5), borderRadius: cardRadius },
+  featuredMeta: { color: colors.onPrimary, fontSize: 13, fontWeight: '600' },
+  featuredTitle: { color: colors.onPrimary, fontSize: 22, fontWeight: '700' },
+  item: { borderRadius: radius },
+  section: { marginTop: space(1), gap: space(1) },
   heading: { fontSize: 18, fontWeight: '700', color: colors.text },
-  total: { fontSize: 28, fontWeight: '700', color: colors.primary },
   title: { fontSize: 16, fontWeight: '600', color: colors.text },
   muted: { color: colors.muted },
   danger: { color: colors.danger },
