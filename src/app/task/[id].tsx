@@ -71,6 +71,7 @@ function TaskForm({ id, task }: { id: string; task?: Task }) {
     notes: task?.notes ?? '',
     dueText: task?.due ? formatDateBR(task.due) : '',
     priority: task?.priority ?? 'medium',
+    timeText: task?.dueTime ?? '',
   }));
   const [errors, setErrors] = useState<FieldErrors<TaskInput>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -149,10 +150,25 @@ function TaskForm({ id, task }: { id: string; task?: Task }) {
           {QUICK_DUE.map(({ label, days }) => {
             const dueText = days === null ? '' : formatDateBR(addDaysISO(todayISO(), days));
             return (
-              <Chip key={label} label={label} selected={input.dueText === dueText} onPress={() => change({ dueText })} />
+              <Chip
+                key={label}
+                label={label}
+                selected={input.dueText === dueText}
+                // tirar o prazo também tira o horário, que não existe sem data
+                onPress={() => change(days === null ? { dueText, timeText: '' } : { dueText })}
+              />
             );
           })}
         </View>
+        <TextField
+          label="Horário (opcional)"
+          value={input.timeText}
+          onChangeText={(timeText) => change({ timeText })}
+          error={errors.timeText}
+          placeholder="HH:MM"
+          keyboardType="numbers-and-punctuation"
+          maxLength={5}
+        />
 
         <Text style={styles.label}>Prioridade</Text>
         <View style={styles.chips}>

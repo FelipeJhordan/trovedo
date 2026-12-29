@@ -4,6 +4,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { EmptyState } from '../../components/EmptyState';
+import { formatDue } from '../../components/formatDue';
 import { Grid } from '../../components/Grid';
 import { Screen } from '../../components/Screen';
 import { colors, radius, space } from '../../components/theme';
@@ -15,7 +16,7 @@ import { isOverdue } from '../../domain/tasks';
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { memories, tasks } = useStore();
+  const { memories, tasks, reminderError } = useStore();
   const today = todayISO();
   const summary = summarize(memories, tasks, today);
   const firstUse = memories.length === 0 && tasks.length === 0;
@@ -29,6 +30,12 @@ export default function HomeScreen() {
 
   return (
     <Screen title="Início">
+      {reminderError ? (
+        <Text accessibilityRole="alert" style={styles.danger}>
+          {reminderError}
+        </Text>
+      ) : null}
+
       <Grid>
         {totals.map(({ label, value }) => (
           <Card key={label} accessibilityLabel={`${label}: ${value}`}>
@@ -50,6 +57,7 @@ export default function HomeScreen() {
           <Button fill title="Nova tarefa" onPress={() => router.push('/task/new')} />
           <Button fill title="Nova lembrança" onPress={() => router.push('/memory/new')} />
         </Grid>
+        <Button title="Ajustes" variant="secondary" onPress={() => router.push('/settings')} />
       </View>
 
       {summary.nextTasks.length > 0 && (
@@ -59,7 +67,7 @@ export default function HomeScreen() {
           </Text>
           {summary.nextTasks.map((task) => {
             const overdue = isOverdue(task, today);
-            const due = task.due === null ? 'Sem prazo' : formatDateBR(task.due);
+            const due = task.due === null ? 'Sem prazo' : formatDue(task.due, task.dueTime);
             return (
               <Card
                 key={task.id}
