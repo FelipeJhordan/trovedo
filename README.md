@@ -5,6 +5,14 @@ App de celular (Expo / React Native) que junta lembranças e tarefas. Funciona s
 - Lembranças: criar, editar, excluir, favoritar e buscar, com foto opcional.
 - Tarefas: criar, editar, excluir, concluir e filtrar, com prazo e prioridade.
 - Início: resumo em grade e atalhos de criação.
+- Lembretes: aviso local antes do prazo da tarefa, no celular.
+
+## Lembretes
+
+- A tarefa com prazo aceita um horário opcional (HH:MM). Sem horário, o prazo conta como 09:00.
+- Em **Início > Ajustes** dá para ligar ou desligar os lembretes e escolher a antecedência: 5 min, 15 min, 30 min, 1 h (padrão), 2 h ou 1 dia.
+- O app pede permissão de notificação quando há um aviso a agendar ou quando você liga os lembretes. Se negar, libere nos ajustes do celular.
+- O texto do aviso traz o título da tarefa, que pode aparecer na tela bloqueada.
 
 ## Como rodar
 
@@ -28,4 +36,6 @@ npm test
 
 - Os dados ficam só no aparelho, **sem criptografia**.
 - Não há backup nem sincronização: desinstalar o app apaga tudo.
-- Não há notificações nem lembretes.
+- Lembretes não funcionam na web, só no celular.
+- No Android o aviso pode **atrasar**: o app não usa a permissão de alarme exato. A economia de bateria de alguns fabricantes também pode atrasar ou bloquear o aviso.
+- São agendados no máximo os 60 avisos mais próximos; os demais entram quando o app é aberto ou uma tarefa muda.

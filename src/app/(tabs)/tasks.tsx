@@ -5,11 +5,12 @@ import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Chip } from '../../components/Chip';
 import { EmptyState } from '../../components/EmptyState';
+import { formatDue } from '../../components/formatDue';
 import { Grid } from '../../components/Grid';
 import { Screen } from '../../components/Screen';
 import { colors, space } from '../../components/theme';
 import { useStore } from '../../data/store';
-import { formatDateBR, todayISO } from '../../domain/dates';
+import { todayISO } from '../../domain/dates';
 import { filterTasks, isOverdue } from '../../domain/tasks';
 import type { Priority, TaskFilter } from '../../domain/types';
 
@@ -28,7 +29,7 @@ const EMPTY_TITLES: Record<TaskFilter, string> = {
 };
 
 export default function TasksScreen() {
-  const { tasks, toggleTask } = useStore();
+  const { tasks, toggleTask, reminderError } = useStore();
   const [filter, setFilter] = useState<TaskFilter>('pending');
   const [error, setError] = useState<string | null>(null);
   // evita que um toque duplo conclua e reabra em seguida
@@ -63,6 +64,12 @@ export default function TasksScreen() {
         </Text>
       ) : null}
 
+      {reminderError ? (
+        <Text accessibilityRole="alert" style={styles.error}>
+          {reminderError}
+        </Text>
+      ) : null}
+
       {visible.length === 0 ? (
         <EmptyState title={EMPTY_TITLES[filter]} />
       ) : (
@@ -82,7 +89,7 @@ export default function TasksScreen() {
                   <Text numberOfLines={3} style={[styles.title, task.done && styles.done]}>
                     {task.title}
                   </Text>
-                  <Text style={styles.meta}>{task.due ? formatDateBR(task.due) : 'Sem prazo'}</Text>
+                  <Text style={styles.meta}>{task.due ? formatDue(task.due, task.dueTime) : 'Sem prazo'}</Text>
                   <Text style={[styles.meta, task.priority === 'high' && styles.high]}>
                     Prioridade: {PRIORITY_LABELS[task.priority]}
                   </Text>

@@ -1,0 +1,54 @@
+import { formatDateBR } from './dates.ts';
+import type { Settings, Task } from './types.ts';
+
+export const LEAD_OPTIONS: readonly number[] = [5, 15, 30, 60, 120, 1440];
+export const DEFAULT_SETTINGS: Settings = { remindersEnabled: true, leadMinutes: 60 };
+
+/** Prazo considerado quando a tarefa não tem horário. */
+const DEFAULT_DUE_TIME = '09:00';
+/** O iOS aceita 64 notificações pendentes. */
+const MAX_REMINDERS = 60;
+
+/** HH:MM (24 h); null se o formato ou o horário não existirem. */
+export function parseTime(text: string): string | null {
+  const match = /^([01]\d|2[0-3]):[0-5]\d$/.exec(text.trim());
+  return match ? match[0] : null;
+}
+
+/** Preferências já lidas do JSON; campo ausente ou inválido vale o padrão. */
+export function parseSettings(raw: unknown): Settings {
+  const data = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const { remindersEnabled, leadMinutes } = data;
+  return {
+    remindersEnabled:
+      typeof remindersEnabled === 'boolean' ? remindersEnabled : DEFAULT_SETTINGS.remindersEnabled,
+    leadMinutes:
+      typeof leadMinutes === 'number' && LEAD_OPTIONS.includes(leadMinutes)
+        ? leadMinutes
+        : DEFAULT_SETTINGS.leadMinutes,
+  };
+}
+
+export interface PlannedReminder {
+  taskId: string;
+  title: string;
+  body: string;
+  date: Date;
+}
+
+/** Avisos desejados: só futuros, mais próximos primeiro. */
+export function planReminders(tasks: Task[], settings: Settings, now: Date): PlannedReminder[] {
+  if (!settings.remindersEnabled) return [];
+  const planned: PlannedReminder[] = [];
+  for (const { id, title, due, dueTime, done } of tasks) {
+    if (done || due === null) continue;
+    const [year, month, day] = due.split('-').map(Number);
+    const [hour, minute] = (dueTime ?? DEFAULT_DUE_TIME).split(':').map(Number);
+    const deadline = new Date(year, month - 1, day, hour, minute);
+    const date = new Date(deadline.getTime() - settings.leadMinutes * 60_000);
+    if (date.getTime() <= now.getTime()) continue;
+    const body = `Prazo: ${formatDateBR(due)}${dueTime ? ` às ${dueTime}` : ''}`;
+    planned.push({ taskId: id, title, body, date });
+  }
+  return planned.sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, MAX_REMINDERS);
+}

@@ -1,7 +1,8 @@
 import { parseDateBR } from './dates.ts';
+import { parseTime } from './reminders.ts';
 import type { FieldErrors, Priority, Task, TaskFilter, TaskInput, Validation } from './types.ts';
 
-type TaskValue = Pick<Task, 'title' | 'notes' | 'due' | 'priority'>;
+type TaskValue = Pick<Task, 'title' | 'notes' | 'due' | 'dueTime' | 'priority'>;
 
 export function validateTask(input: TaskInput): Validation<TaskValue, TaskInput> {
   const errors: FieldErrors<TaskInput> = {};
@@ -9,14 +10,18 @@ export function validateTask(input: TaskInput): Validation<TaskValue, TaskInput>
   const notes = input.notes.trim();
   const dueText = input.dueText.trim();
   const due = dueText ? parseDateBR(dueText) : null;
+  const timeText = input.timeText.trim();
+  const dueTime = timeText ? parseTime(timeText) : null;
 
   if (!title) errors.title = 'Informe um título.';
   else if (title.length > 80) errors.title = 'Use no máximo 80 caracteres.';
   if (notes.length > 2000) errors.notes = 'Use no máximo 2000 caracteres.';
   if (dueText && due === null) errors.dueText = 'Informe uma data válida (DD/MM/AAAA).';
+  if (timeText && dueTime === null) errors.timeText = 'Informe um horário válido (HH:MM).';
+  else if (timeText && !dueText) errors.timeText = 'Informe também a data do prazo.';
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, value: { title, notes, due, priority: input.priority } };
+  return { ok: true, value: { title, notes, due, dueTime, priority: input.priority } };
 }
 
 const rank: Record<Priority, number> = { high: 0, medium: 1, low: 2 };
