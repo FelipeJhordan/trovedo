@@ -1,0 +1,137 @@
+// Puro (sem React/Expo): o armazenamento é injetado para rodar em `node --test`.
+import type { Memory, Task } from '../domain/types.ts';
+
+export interface KeyValueStorage {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+}
+
+export interface Collections {
+  memories: Memory;
+  tasks: Task;
+}
+
+export type CollectionName = keyof Collections;
+
+export const SCHEMA_VERSION = 1;
+export const STORAGE_KEYS: Record<CollectionName, string> = {
+  memories: 'trovedo:memories',
+  tasks: 'trovedo:tasks',
+};
+
+export const READ_ERROR = 'Não foi possível ler os dados salvos. Nada foi alterado.';
+export const WRITE_ERROR = 'Não foi possível salvar. Tente novamente.';
+
+type Fields = Record<string, unknown>;
+
+const isText = (value: unknown): value is string => typeof value === 'string';
+const isDate = (value: unknown) => isText(value) && /^\d{4}-\d{2}-\d{2}$/.test(value);
+const isRecord = (value: unknown): value is Fields =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const hasBase = (item: Fields) =>
+  isText(item.id) && item.id !== '' && isText(item.title) && Number.isFinite(item.createdAt);
+
+const validators: Record<CollectionName, (item: Fields) => boolean> = {
+  memories: (item) =>
+    hasBase(item) &&
+    isText(item.description) &&
+    isDate(item.date) &&
+    (item.photo === null || isText(item.photo)) &&
+    typeof item.favorite === 'boolean',
+  tasks: (item) =>
+    hasBase(item) &&
+    isText(item.notes) &&
+    (item.due === null || isDate(item.due)) &&
+    ['low', 'medium', 'high'].includes(item.priority as string) &&
+    typeof item.done === 'boolean',
+};
+
+function parse<K extends CollectionName>(name: K, raw: string): Collections[K][] {
+  const data: unknown = JSON.parse(raw);
+  if (!isRecord(data) || data.version !== SCHEMA_VERSION || !Array.isArray(data.items)) {
+    throw new Error('Formato ou versão de esquema desconhecidos');
+  }
+  // Um item inválido invalida a coleção: descartá-lo o apagaria na próxima gravação.
+  if (!data.items.every((item) => isRecord(item) && validators[name](item))) {
+    throw new Error('Item inválido');
+  }
+  return data.items as Collections[K][];
+}
+
+export function createRepository(storage: KeyValueStorage) {
+  const queues: Partial<Record<CollectionName, Promise<unknown>>> = {};
+
+  async function read<K extends CollectionName>(name: K): Promise<Collections[K][]> {
+    try {
+      const raw = await storage.getItem(STORAGE_KEYS[name]);
+      return raw === null ? [] : parse(name, raw);
+    } catch (cause) {
+      throw new Error(READ_ERROR, { cause });
+    }
+  }
+
+  // Ler, alterar e gravar em fila: uma gravação concorrente não perde a anterior.
+  // `change` devolve a própria lista quando não há o que gravar.
+  function update<K extends CollectionName>(
+    name: K,
+    change: (list: Collections[K][]) => Collections[K][],
+  ): Promise<Collections[K][]> {
+    const run = async () => {
+      const current = await read(name);
+      const next = change(current);
+      if (next !== current) {
+        try {
+          const data = JSON.stringify({ version: SCHEMA_VERSION, items: next });
+          await storage.setItem(STORAGE_KEYS[name], data);
+        } catch (cause) {
+          throw new Error(WRITE_ERROR, { cause });
+        }
+      }
+      return next;
+    };
+    // A falha anterior já foi entregue a quem chamou; a fila segue.
+    const result = (queues[name] ?? Promise.resolve()).then(run, run);
+    queues[name] = result;
+    return result;
+  }
+
+  return {
+    read,
+    update,
+    /** Insere ou substitui pelo id; `build` recebe o registro atual, se existir. */
+    async upsert<K extends CollectionName>(
+      name: K,
+      id: string,
+      build: (existing: Collections[K] | undefined) => Collections[K],
+    ) {
+      let previous: Collections[K] | undefined;
+      const list = await update(name, (current) => {
+        previous = current.find((item) => item.id === id);
+        const item = build(previous);
+        return previous
+          ? current.map((other) => (other.id === id ? item : other))
+          : [...current, item];
+      });
+      return { list, previous };
+    },
+    async remove<K extends CollectionName>(name: K, id: string) {
+      let previous: Collections[K] | undefined;
+      const list = await update(name, (current) => {
+        previous = current.find((item) => item.id === id);
+        return previous ? current.filter((item) => item.id !== id) : current;
+      });
+      return { list, previous };
+    },
+    patch<K extends CollectionName>(
+      name: K,
+      id: string,
+      change: (item: Collections[K]) => Collections[K],
+    ) {
+      return update(name, (current) =>
+        current.some((item) => item.id === id)
+          ? current.map((item) => (item.id === id ? change(item) : item))
+          : current,
+      );
+    },
+  };
+}
