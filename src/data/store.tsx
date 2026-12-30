@@ -11,10 +11,28 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 
+import { validatePurchase, validateSubscription } from '../domain/finance';
 import { validateMemory } from '../domain/memories';
-import { DEFAULT_SETTINGS, parseSettings, planReminders } from '../domain/reminders';
+import {
+  DEFAULT_SETTINGS,
+  MAX_REMINDERS,
+  parseSettings,
+  planCancelReminders,
+  planReminders,
+} from '../domain/reminders';
 import { validateTask } from '../domain/tasks';
-import type { FieldErrors, Memory, MemoryInput, Settings, Task, TaskInput } from '../domain/types';
+import type {
+  FieldErrors,
+  Memory,
+  MemoryInput,
+  Purchase,
+  PurchaseInput,
+  Settings,
+  Subscription,
+  SubscriptionInput,
+  Task,
+  TaskInput,
+} from '../domain/types';
 import { removePhoto } from './photos';
 import {
   getPermission,
@@ -33,6 +51,8 @@ interface State {
   errorMessage: string | null;
   memories: Memory[];
   tasks: Task[];
+  purchases: Purchase[];
+  subscriptions: Subscription[];
   settings: Settings;
 }
 
@@ -46,10 +66,14 @@ interface Store extends State {
   deleteTask(id: string): Promise<void>;
   toggleFavorite(id: string): Promise<void>;
   toggleTask(id: string): Promise<void>;
+  savePurchase(id: string, input: PurchaseInput): Promise<SaveResult<PurchaseInput>>;
+  saveSubscription(id: string, input: SubscriptionInput): Promise<SaveResult<SubscriptionInput>>;
+  deletePurchase(id: string): Promise<void>;
+  deleteSubscription(id: string): Promise<void>;
 }
 
 const repository = createRepository(AsyncStorage);
-const REMINDER_ERROR = 'Não foi possível criar o aviso. Suas tarefas continuam salvas.';
+const REMINDER_ERROR = 'Não foi possível criar o aviso. Seus dados continuam salvos.';
 const StoreContext = createContext<Store | null>(null);
 
 // A alteração já foi gravada: falhar ao apagar o arquivo antigo só deixa um órfão.
@@ -67,11 +91,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     errorMessage: null,
     memories: [],
     tasks: [],
+    purchases: [],
+    subscriptions: [],
     settings: DEFAULT_SETTINGS,
   });
   const [permission, setPermission] = useState<ReminderPermission>('undetermined');
   const [reminderError, setReminderError] = useState<string | null>(null);
-  const latest = useRef({ tasks: state.tasks, settings: state.settings });
+  const latest = useRef({
+    tasks: state.tasks,
+    subscriptions: state.subscriptions,
+    settings: state.settings,
+  });
   const reminderQueue = useRef<Promise<void>>(Promise.resolve());
 
   // Pedidos de permissão e sincronizações em fila; a falha vira aviso na tela, não erro de salvamento.
@@ -87,8 +117,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (canAsk: boolean) => {
       enqueueReminders(async () => {
         const plan = () => {
-          const { tasks, settings } = latest.current;
-          return planReminders(tasks, settings, new Date());
+          const { tasks, subscriptions, settings } = latest.current;
+          const now = new Date();
+          // os dois tipos dividem o limite do sistema, os mais próximos primeiro
+          return [...planReminders(tasks, settings, now), ...planCancelReminders(subscriptions, now)]
+            .sort((a, b) => a.date.getTime() - b.date.getTime())
+            .slice(0, MAX_REMINDERS);
         };
         let current = await getPermission();
         if (canAsk && current === 'undetermined' && plan().length > 0) {
@@ -104,10 +138,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([repository.read('memories'), repository.read('tasks'), loadSettings()]).then(
-      ([memories, tasks, settings]) => {
+    Promise.all([
+      repository.read('memories'),
+      repository.read('tasks'),
+      repository.read('purchases'),
+      repository.read('subscriptions'),
+      loadSettings(),
+    ]).then(
+      ([memories, tasks, purchases, subscriptions, settings]) => {
         if (active) {
-          setState({ status: 'ready', errorMessage: null, memories, tasks, settings });
+          setState({
+            status: 'ready',
+            errorMessage: null,
+            memories,
+            tasks,
+            purchases,
+            subscriptions,
+            settings,
+          });
         }
       },
       () => {
@@ -119,13 +167,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const { status, tasks, settings } = state;
+  const { status, tasks, subscriptions, settings } = state;
 
   useEffect(() => {
     if (status !== 'ready') return;
-    latest.current = { tasks, settings };
+    latest.current = { tasks, subscriptions, settings };
     reconcile(true);
-  }, [status, tasks, settings, reconcile]);
+  }, [status, tasks, subscriptions, settings, reconcile]);
 
   // Ao voltar ao app a permissão pode ter mudado nos ajustes do sistema; aqui nunca se pede.
   useEffect(() => {
@@ -205,6 +253,43 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       async toggleTask(id: string) {
         assertReady();
         setTasks(await repository.patch('tasks', id, (t) => ({ ...t, done: !t.done })));
+      },
+      async savePurchase(id: string, input: PurchaseInput): Promise<SaveResult<PurchaseInput>> {
+        assertReady();
+        const result = validatePurchase(input);
+        if (!result.ok) return { ok: false, errors: result.errors };
+        const { list } = await repository.upsert('purchases', id, (existing) => ({
+          ...result.value,
+          id,
+          createdAt: existing?.createdAt ?? Date.now(),
+        }));
+        setState((s) => ({ ...s, purchases: list }));
+        return { ok: true };
+      },
+      async saveSubscription(
+        id: string,
+        input: SubscriptionInput,
+      ): Promise<SaveResult<SubscriptionInput>> {
+        assertReady();
+        const result = validateSubscription(input);
+        if (!result.ok) return { ok: false, errors: result.errors };
+        const { list } = await repository.upsert('subscriptions', id, (existing) => ({
+          ...result.value,
+          id,
+          createdAt: existing?.createdAt ?? Date.now(),
+        }));
+        setState((s) => ({ ...s, subscriptions: list }));
+        return { ok: true };
+      },
+      async deletePurchase(id: string) {
+        assertReady();
+        const { list } = await repository.remove('purchases', id);
+        setState((s) => ({ ...s, purchases: list }));
+      },
+      async deleteSubscription(id: string) {
+        assertReady();
+        const { list } = await repository.remove('subscriptions', id);
+        setState((s) => ({ ...s, subscriptions: list }));
       },
     };
   }, [status, enqueueReminders]);

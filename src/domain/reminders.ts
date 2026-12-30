@@ -1,5 +1,5 @@
-import { formatDateBR } from './dates.ts';
-import type { Settings, Task } from './types.ts';
+import { addDaysISO, formatDateBR } from './dates.ts';
+import type { Settings, Subscription, Task } from './types.ts';
 
 export const LEAD_OPTIONS: readonly number[] = [5, 15, 30, 60, 120, 1440];
 export const DEFAULT_SETTINGS: Settings = { remindersEnabled: true, leadMinutes: 60 };
@@ -7,7 +7,7 @@ export const DEFAULT_SETTINGS: Settings = { remindersEnabled: true, leadMinutes:
 /** Prazo considerado quando a tarefa não tem horário. */
 const DEFAULT_DUE_TIME = '09:00';
 /** O iOS aceita 64 notificações pendentes. */
-const MAX_REMINDERS = 60;
+export const MAX_REMINDERS = 60;
 
 /** HH:MM (24 h); null se o formato ou o horário não existirem. */
 export function parseTime(text: string): string | null {
@@ -51,4 +51,18 @@ export function planReminders(tasks: Task[], settings: Settings, now: Date): Pla
     planned.push({ taskId: id, title, body, date });
   }
   return planned.sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, MAX_REMINDERS);
+}
+
+/** Avisos para cancelar assinaturas, às 09:00, `cancelLead` dias antes do limite. */
+export function planCancelReminders(subscriptions: Subscription[], now: Date): PlannedReminder[] {
+  const planned: PlannedReminder[] = [];
+  for (const { id, title, cancelBy, cancelLead, canceledAt } of subscriptions) {
+    if (cancelBy === null || canceledAt !== null) continue;
+    const [year, month, day] = addDaysISO(cancelBy, -cancelLead).split('-').map(Number);
+    const date = new Date(year, month - 1, day, 9, 0);
+    if (date.getTime() <= now.getTime()) continue;
+    const body = `Cancele até ${formatDateBR(cancelBy)}`;
+    planned.push({ taskId: `sub:${id}`, title: `Cancelar ${title}`, body, date });
+  }
+  return planned;
 }
