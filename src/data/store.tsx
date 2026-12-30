@@ -35,6 +35,7 @@ import type {
   Task,
   TaskInput,
 } from '../domain/types';
+import { exportBackup, restoreBackup, type PickedBackup } from './backup';
 import { removePhoto } from './photos';
 import {
   getPermission,
@@ -72,6 +73,8 @@ interface Store extends State {
   saveSubscription(id: string, input: SubscriptionInput): Promise<SaveResult<SubscriptionInput>>;
   deletePurchase(id: string): Promise<void>;
   deleteSubscription(id: string): Promise<void>;
+  exportData(): Promise<void>;
+  restoreData(backup: PickedBackup): Promise<void>;
 }
 
 const repository = createRepository(AsyncStorage);
@@ -196,6 +199,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const setTasks = (tasks: Task[]) => setState((s) => ({ ...s, tasks }));
 
     return {
+      async exportData() {
+        assertReady();
+        await exportBackup(repository);
+      },
+      async restoreData(backup: PickedBackup) {
+        assertReady();
+        await restoreBackup(repository, backup);
+        const [memories, tasks, purchases, subscriptions, settings] = await Promise.all([
+          repository.read('memories'),
+          repository.read('tasks'),
+          repository.read('purchases'),
+          repository.read('subscriptions'),
+          loadSettings(),
+        ]);
+        // a mudança de estado reagenda os lembretes
+        setState((s) => ({ ...s, memories, tasks, purchases, subscriptions, settings }));
+      },
       async saveSettings(next: Settings) {
         assertReady();
         const value = parseSettings(next);

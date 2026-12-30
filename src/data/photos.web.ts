@@ -25,3 +25,16 @@ export function resolvePhoto(photo: string): string {
 
 // A data URI some junto com o registro.
 export async function removePhoto(_photo: string): Promise<void> {}
+
+// Na web a foto já é um data URI dentro do registro: não há arquivo separado.
+export function photoSize(_photo: string): number {
+  return 0;
+}
+
+export async function readPhotoBytes(_photo: string): Promise<Uint8Array> {
+  throw new Error('Foto sem arquivo na web.');
+}
+
+export async function writePhotoBytes(_original: string, _bytes: Uint8Array): Promise<string> {
+  throw new Error('Foto sem arquivo na web.');
+}

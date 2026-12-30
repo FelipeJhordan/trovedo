@@ -38,3 +38,20 @@ export async function removePhoto(photo: string): Promise<void> {
   const file = new File(Paths.document, photo);
   if (file.exists) file.delete();
 }
+
+export function photoSize(photo: string): number {
+  return new File(Paths.document, photo).size;
+}
+
+export async function readPhotoBytes(photo: string): Promise<Uint8Array> {
+  return new File(Paths.document, photo).bytes();
+}
+
+/** Grava uma foto restaurada com nome novo e devolve o caminho relativo. */
+export async function writePhotoBytes(original: string, bytes: Uint8Array): Promise<string> {
+  const extension = /\.[a-z0-9]+$/i.exec(original)?.[0].toLowerCase() ?? '.jpg';
+  const name = `${newId()}${extension}`;
+  new Directory(Paths.document, FOLDER).create({ intermediates: true, idempotent: true });
+  await new File(Paths.document, FOLDER, name).write(bytes);
+  return `${FOLDER}/${name}`;
+}
