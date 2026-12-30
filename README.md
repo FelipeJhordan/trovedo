@@ -43,3 +43,7 @@ npm test
 ## Finanças
 
 Registro local de compras e assinaturas (em reais), relatório mensal em CSV e aviso para cancelar uma assinatura 1, 3 ou 7 dias antes da data limite.
+
+## Tarefas recorrentes
+
+Diária, semanal, mensal ou anual. Concluir guarda a ocorrência e leva a tarefa para a próxima data.

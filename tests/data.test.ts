@@ -37,6 +37,8 @@ const task = (id: string): Task => ({
   dueTime: null,
   priority: 'medium',
   done: false,
+  repeat: 'none',
+  repeatDay: null,
   createdAt: 1,
 });
 
