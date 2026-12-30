@@ -4,6 +4,7 @@ import { StyleSheet, Switch, Text, View } from 'react-native';
 import { Card } from '../components/Card';
 import { BackupSection } from '../components/BackupSection';
 import { Chip } from '../components/Chip';
+import { GoogleSyncSection } from '../components/GoogleSyncSection';
 import { Screen } from '../components/Screen';
 import { colors, space } from '../components/theme';
 import { remindersSupported } from '../data/reminders';
@@ -97,6 +98,7 @@ export default function SettingsScreen() {
         </>
       ) : null}
 
+      <GoogleSyncSection />
       <BackupSection />
     </Screen>
   );

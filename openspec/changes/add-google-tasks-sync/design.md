@@ -58,11 +58,12 @@ Uma sincronização por vez; pedidos durante ela viram uma única repetição. I
 | `src/domain/googleTasks.ts` | novo: mapeamento e `planSync` |
 | `src/data/googleTasksApi.ts` | novo: REST com repetição; `fetch` e token injetados |
 | `src/data/googleSync.ts` | novo: orquestra e guarda o vínculo |
-| `src/data/googleAuth.ts`, `googleAuth.web.ts` | novo |
+| `src/data/googleAuth.ts` | novo; o módulo é nulo fora do Android |
 | `modules/google-auth/` | novo: módulo Kotlin |
 | `src/components/GoogleSyncSection.tsx` | novo |
 | `src/app/settings.tsx`, `src/data/store.tsx` | alterar |
-| `src/data/backup.ts` | apagar o vínculo ao restaurar |
+| `src/data/useGoogleSync.ts` | novo: gatilhos, estado da tela e vínculo apagado ao restaurar |
+| `.github/workflows/android-check.yml` | compila o módulo no PR |
 | `.github/workflows/apk-release.yml`, `app.json` | chave própria e módulo |
 | `tests/googleTasks.test.ts`, `tests/googleTasksApi.test.ts` | novos |
 
