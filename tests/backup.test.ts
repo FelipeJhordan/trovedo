@@ -21,6 +21,14 @@ test('backup vai e volta igual', () => {
   assert.deepEqual(parseBackup(serializeBackup(backup())), backup());
 });
 
+test('tarefa de backup antigo volta sem repetição e a repetida é preservada', () => {
+  const old = { id: 't1', title: 'x', notes: '', due: null, priority: 'low', done: false, createdAt: 1 };
+  const weekly = { ...old, id: 't2', due: '2027-01-02', repeat: 'weekly', repeatDay: 2 };
+  const file = serializeBackup({ ...backup(), data: { ...backup().data, tasks: [old, weekly] as never } });
+  const [first, second] = parseBackup(file).data.tasks;
+  assert.deepEqual([first.repeat, first.repeatDay, second.repeat, second.repeatDay], ['none', null, 'weekly', 2]);
+});
+
 test('recusa estranho, mais novo, item inválido e foto fora da pasta', () => {
   assert.throws(() => parseBackup('oi'), { message: BACKUP_ERRORS.unreadable });
   assert.throws(() => parseBackup('{"app":"outro","version":1}'), { message: BACKUP_ERRORS.unreadable });

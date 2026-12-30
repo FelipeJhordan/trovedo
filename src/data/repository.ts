@@ -1,4 +1,5 @@
 // Puro (sem React/Expo): o armazenamento é injetado para rodar em `node --test`.
+import { REPEATS } from '../domain/recurrence.ts';
 import { parseTime } from '../domain/reminders.ts';
 import type { Memory, Purchase, Subscription, Task } from '../domain/types.ts';
 
@@ -40,6 +41,9 @@ const hasBase = (item: Fields) =>
 const isCents = (value: unknown) => Number.isInteger(value) && (value as number) > 0;
 const isOptionalDate = (value: unknown) => value === null || isDate(value);
 
+const isRepeat = (value: unknown) =>
+  value === undefined || (REPEATS as readonly unknown[]).includes(value);
+
 const validators: Record<CollectionName, (item: Fields) => boolean> = {
   memories: (item) =>
     hasBase(item) &&
@@ -53,7 +57,9 @@ const validators: Record<CollectionName, (item: Fields) => boolean> = {
     (item.due === null || isDate(item.due)) &&
     (item.dueTime === undefined || item.dueTime === null || isTime(item.dueTime)) &&
     ['low', 'medium', 'high'].includes(item.priority as string) &&
-    typeof item.done === 'boolean',
+    typeof item.done === 'boolean' &&
+    isRepeat(item.repeat) &&
+    (item.repeatDay === undefined || item.repeatDay === null || Number.isInteger(item.repeatDay)),
   purchases: (item) => hasBase(item) && isCents(item.cents) && isDate(item.date),
   subscriptions: (item) =>
     hasBase(item) &&
@@ -72,8 +78,9 @@ export function parseItems<K extends CollectionName>(name: K, list: unknown): Co
   if (!list.every((item) => isRecord(item) && validators[name](item))) {
     throw new Error('Item inválido');
   }
-  // Tarefas salvas antes do horário do prazo não têm o campo.
-  const items = name === 'tasks' ? list.map((item) => ({ dueTime: null, ...item })) : list;
+  // Tarefas salvas por versões anteriores não têm horário nem repetição.
+  const items =
+    name === 'tasks' ? list.map((item) => ({ dueTime: null, repeat: 'none', repeatDay: null, ...item })) : list;
   return items as Collections[K][];
 }
 

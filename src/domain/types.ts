@@ -1,5 +1,6 @@
 export type Priority = 'low' | 'medium' | 'high';
 export type TaskFilter = 'pending' | 'done' | 'all';
+export type Repeat = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
 
 export interface Memory {
   id: string;
@@ -23,6 +24,9 @@ export interface Task {
   dueTime: string | null;
   priority: Priority;
   done: boolean;
+  repeat: Repeat;
+  /** dia do mês de referência da série */
+  repeatDay: number | null;
   createdAt: number;
 }
 
@@ -43,6 +47,7 @@ export interface TaskInput {
   /** HH:MM ou vazio */
   timeText: string;
   priority: Priority;
+  repeat: Repeat;
 }
 
 export type FieldErrors<T> = Partial<Record<keyof T, string>>;

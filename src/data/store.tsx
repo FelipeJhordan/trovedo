@@ -12,7 +12,9 @@ import {
 import { AppState } from 'react-native';
 
 import { validatePurchase, validateSubscription } from '../domain/finance';
+import { newId } from '../domain/id';
 import { validateMemory } from '../domain/memories';
+import { completeOccurrence } from '../domain/recurrence';
 import {
   DEFAULT_SETTINGS,
   MAX_REMINDERS,
@@ -248,6 +250,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!result.ok) return { ok: false, errors: result.errors };
         const { list } = await repository.upsert('tasks', id, (existing) => ({
           ...result.value,
+          // mesma data: mantém o dia de referência (ex.: 31 mostrado como 28/02)
+          repeatDay:
+            existing?.due === result.value.due && existing.repeat === result.value.repeat
+              ? existing.repeatDay
+              : result.value.repeatDay,
           id,
           done: existing?.done ?? false,
           createdAt: existing?.createdAt ?? Date.now(),
@@ -273,7 +280,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       async toggleTask(id: string) {
         assertReady();
-        setTasks(await repository.patch('tasks', id, (t) => ({ ...t, done: !t.done })));
+        const copyId = newId();
+        setTasks(
+          await repository.update('tasks', (list) => {
+            const task = list.find((item) => item.id === id);
+            if (!task) return list;
+            if (!task.done && task.repeat !== 'none') return completeOccurrence(list, id, copyId);
+            return list.map((item) => (item.id === id ? { ...item, done: !item.done } : item));
+          }),
+        );
       },
       async savePurchase(id: string, input: PurchaseInput): Promise<SaveResult<PurchaseInput>> {
         assertReady();

@@ -14,10 +14,10 @@ import type { Task, TaskInput } from '../src/domain/types.ts';
 
 const task = (over: Partial<Task> = {}): Task => ({
   id: 't', title: 'Pagar conta', notes: '', due: '2027-01-05', dueTime: '15:00',
-  priority: 'medium', done: false, createdAt: 0, ...over,
+  priority: 'medium', done: false, repeat: 'none', repeatDay: null, createdAt: 0, ...over,
 });
 const input = (over: Partial<TaskInput> = {}): TaskInput => ({
-  title: 'Pagar conta', notes: '', dueText: '05/01/2027', timeText: '', priority: 'medium', ...over,
+  title: 'Pagar conta', notes: '', dueText: '05/01/2027', timeText: '', repeat: 'none', priority: 'medium', ...over,
 });
 const now = new Date(2027, 0, 1, 12, 0);
 
