@@ -2,7 +2,7 @@ import { parseDateBR } from './dates.ts';
 import { parseTime } from './reminders.ts';
 import type { FieldErrors, Priority, Task, TaskFilter, TaskInput, Validation } from './types.ts';
 
-type TaskValue = Pick<Task, 'title' | 'notes' | 'due' | 'dueTime' | 'priority'>;
+type TaskValue = Pick<Task, 'title' | 'notes' | 'due' | 'dueTime' | 'priority' | 'repeat' | 'repeatDay'>;
 
 export function validateTask(input: TaskInput): Validation<TaskValue, TaskInput> {
   const errors: FieldErrors<TaskInput> = {};
@@ -20,8 +20,15 @@ export function validateTask(input: TaskInput): Validation<TaskValue, TaskInput>
   if (timeText && dueTime === null) errors.timeText = 'Informe um horário válido (HH:MM).';
   else if (timeText && !dueText) errors.timeText = 'Informe também a data do prazo.';
 
+  const repeat = input.repeat;
+  if (repeat !== 'none' && !dueText) errors.dueText = 'Informe a data para repetir.';
+
   if (Object.keys(errors).length > 0) return { ok: false, errors };
-  return { ok: true, value: { title, notes, due, dueTime, priority: input.priority } };
+  const repeatDay = repeat === 'none' || due === null ? null : Number(due.slice(8));
+  return {
+    ok: true,
+    value: { title, notes, due, dueTime, priority: input.priority, repeat, repeatDay },
+  };
 }
 
 const rank: Record<Priority, number> = { high: 0, medium: 1, low: 2 };

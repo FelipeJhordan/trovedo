@@ -15,13 +15,13 @@ const memory = (over: Partial<Memory> = {}): Memory => ({
 const task = (over: Partial<Task> = {}): Task => ({
   id: 't', title: 'Tarefa', notes: '', due: null,
   dueTime: null,
-  priority: 'medium', done: false, createdAt: 0, ...over,
+  priority: 'medium', done: false, repeat: 'none', repeatDay: null, createdAt: 0, ...over,
 });
 const memoryInput = (over: Partial<MemoryInput> = {}): MemoryInput => ({
   title: 'Praia', description: '', dateText: '', photo: null, favorite: false, ...over,
 });
 const taskInput = (over: Partial<TaskInput> = {}): TaskInput => ({
-  title: 'Pagar conta', notes: '', dueText: '', timeText: '', priority: 'medium', ...over,
+  title: 'Pagar conta', notes: '', dueText: '', timeText: '', repeat: 'none', priority: 'medium', ...over,
 });
 const ids = (list: { id: string }[]) => list.map((item) => item.id);
 
