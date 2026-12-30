@@ -29,14 +29,27 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run lint
       - run: npx expo prebuild --platform android --no-install
-      - run: ./gradlew assembleRelease --no-daemon
+      # arm64 primeiro (celulares atuais); depois o universal, com todos os processadores
+      - name: Compilar APK arm64
+        run: |
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+          cp app/build/outputs/apk/release/app-release.apk "../trovedo-${GITHUB_REF_NAME}-arm64.apk"
         working-directory: android
+      - name: Compilar APK universal
+        run: |
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk "../trovedo-${GITHUB_REF_NAME}-universal.apk"
+        working-directory: android
+      - name: Conferir processadores de cada APK
+        run: |
+          abis() { unzip -Z1 "$1" 'lib/*' | cut -d/ -f2 | sort -u | paste -sd' ' -; }
+          test "$(abis "trovedo-${GITHUB_REF_NAME}-arm64.apk")" = "arm64-v8a"
+          test "$(abis "trovedo-${GITHUB_REF_NAME}-universal.apk")" = "arm64-v8a armeabi-v7a x86 x86_64"
       - name: Publicar release de teste
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="trovedo-${GITHUB_REF_NAME}.apk"
-          cp android/app/build/outputs/apk/release/app-release.apk "$apk"
-          gh release create "$GITHUB_REF_NAME" "$apk" --verify-tag --prerelease \
-            --title "Trovedo $GITHUB_REF_NAME" \
-            --notes "APK de teste para Android, assinado com a chave de depuração. Não é uma versão de loja."
+          gh release create "$GITHUB_REF_NAME" \
+            "trovedo-${GITHUB_REF_NAME}-arm64.apk" "trovedo-${GITHUB_REF_NAME}-universal.apk" \
+            --verify-tag --prerelease --title "Trovedo $GITHUB_REF_NAME" \
+            --notes "APK de teste para Android, assinado com a chave de depuração. Não é uma versão de loja. No celular, baixe o arquivo arm64; o universal serve para aparelhos antigos e emuladores."
