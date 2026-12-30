@@ -35,8 +35,7 @@ import type {
   Task,
   TaskInput,
 } from '../domain/types';
-import type { Backup } from '../domain/backup';
-import { exportBackup, restoreBackup } from './backup';
+import { exportBackup, restoreBackup, type PickedBackup } from './backup';
 import { removePhoto } from './photos';
 import {
   getPermission,
@@ -75,7 +74,7 @@ interface Store extends State {
   deletePurchase(id: string): Promise<void>;
   deleteSubscription(id: string): Promise<void>;
   exportData(): Promise<void>;
-  restoreData(backup: Backup): Promise<void>;
+  restoreData(backup: PickedBackup): Promise<void>;
 }
 
 const repository = createRepository(AsyncStorage);
@@ -204,7 +203,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         assertReady();
         await exportBackup(repository);
       },
-      async restoreData(backup: Backup) {
+      async restoreData(backup: PickedBackup) {
         assertReady();
         await restoreBackup(repository, backup);
         const [memories, tasks, purchases, subscriptions, settings] = await Promise.all([
