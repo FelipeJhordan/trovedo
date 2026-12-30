@@ -43,3 +43,7 @@ npm test
 ## Finanças
 
 Registro local de compras e assinaturas (em reais), relatório mensal em CSV e aviso para cancelar uma assinatura 1, 3 ou 7 dias antes da data limite.
+
+## Backup
+
+Em Ajustes, exporte tudo (com fotos) para um arquivo e restaure depois. O arquivo não tem senha; o limite é de 200 MB.

@@ -19,4 +19,4 @@ Fora do escopo: nuvem automática, sincronização, mesclar dados, criptografia 
 
 ## Impact
 
-Tela Ajustes, repositório e fotos. Nova dependência para escolher o arquivo (`expo-document-picker`).
+Tela Ajustes, repositório e fotos. Sem dependência nova: o arquivo é escolhido pelo `expo-file-system`.

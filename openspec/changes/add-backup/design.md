@@ -12,7 +12,7 @@ Os dados ficam em chaves do AsyncStorage com versão de esquema, e as fotos, em 
 
 - Um JSON `{ app: "trovedo", version: 1, createdAt, data, photos }`, com fotos em base64.
 - Reaproveitar os validadores do repositório na leitura.
-- Gravar fotos com nomes novos, depois os dados de uma vez (`multiSet`); em falha, restaurar as chaves anteriores; só então apagar fotos antigas.
+- Gravar fotos com nomes novos, depois cada coleção; em falha, devolver o conteúdo anterior das chaves; só então apagar fotos antigas.
 - Limite de 200 MB por arquivo.
 
 ## Risks / Trade-offs
