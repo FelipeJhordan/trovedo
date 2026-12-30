@@ -11,6 +11,7 @@ import { Screen } from '../../components/Screen';
 import { colors, space } from '../../components/theme';
 import { useStore } from '../../data/store';
 import { todayISO } from '../../domain/dates';
+import { REPEAT_LABELS } from '../../domain/recurrence';
 import { filterTasks, isOverdue } from '../../domain/tasks';
 import type { Priority, TaskFilter } from '../../domain/types';
 
@@ -46,7 +47,8 @@ export default function TasksScreen() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Não foi possível salvar a tarefa.');
     } finally {
-      toggling.current.delete(id);
+      // quem se repete continua na lista: a pausa impede que o toque duplo avance duas vezes
+      setTimeout(() => toggling.current.delete(id), 800);
     }
   }
 
@@ -90,6 +92,9 @@ export default function TasksScreen() {
                     {task.title}
                   </Text>
                   <Text style={styles.meta}>{task.due ? formatDue(task.due, task.dueTime) : 'Sem prazo'}</Text>
+                  {task.repeat !== 'none' ? (
+                    <Text style={styles.meta}>Repete: {REPEAT_LABELS[task.repeat].toLowerCase()}</Text>
+                  ) : null}
                   <Text style={[styles.meta, task.priority === 'high' && styles.high]}>
                     Prioridade: {PRIORITY_LABELS[task.priority]}
                   </Text>

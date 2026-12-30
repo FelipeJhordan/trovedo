@@ -11,6 +11,7 @@ import { TextField } from '../../components/TextField';
 import { useStore } from '../../data/store';
 import { addDaysISO, formatDateBR, todayISO } from '../../domain/dates';
 import { newId } from '../../domain/id';
+import { REPEAT_LABELS, REPEATS } from '../../domain/recurrence';
 import type { FieldErrors, Priority, Task, TaskInput } from '../../domain/types';
 
 const QUICK_DUE: { label: string; days: number | null }[] = [
@@ -72,6 +73,7 @@ function TaskForm({ id, task }: { id: string; task?: Task }) {
     dueText: task?.due ? formatDateBR(task.due) : '',
     priority: task?.priority ?? 'medium',
     timeText: task?.dueTime ?? '',
+    repeat: task?.repeat ?? 'none',
   }));
   const [errors, setErrors] = useState<FieldErrors<TaskInput>>({});
   const [failure, setFailure] = useState<string | null>(null);
@@ -169,6 +171,21 @@ function TaskForm({ id, task }: { id: string; task?: Task }) {
           keyboardType="numbers-and-punctuation"
           maxLength={5}
         />
+
+        <Text style={styles.label}>Repetir</Text>
+        <View style={styles.chips}>
+          {REPEATS.map((repeat) => (
+            <Chip
+              key={repeat}
+              label={REPEAT_LABELS[repeat]}
+              selected={input.repeat === repeat}
+              onPress={() => {
+                change({ repeat });
+                setErrors((current) => ({ ...current, dueText: undefined }));
+              }}
+            />
+          ))}
+        </View>
 
         <Text style={styles.label}>Prioridade</Text>
         <View style={styles.chips}>
