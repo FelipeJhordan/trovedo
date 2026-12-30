@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
-import { House, Images, ListChecks, Plus, type LucideIcon } from 'lucide-react-native';
+import { House, Images, ListChecks, Plus, Wallet, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ const ICONS: Record<string, LucideIcon> = {
   index: House,
   memories: Images,
   tasks: ListChecks,
+  finance: Wallet,
 };
 
 // Fica no fluxo normal (não absoluta): parece flutuante sem cobrir conteúdo.
@@ -33,7 +34,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
 
   if (keyboard) return null;
 
-  function open(href: '/task/new' | '/memory/new') {
+  function open(href: '/task/new' | '/memory/new' | '/purchase/new' | '/subscription/new') {
     setCreating(false);
     router.push(href);
   }
@@ -83,6 +84,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
         onClose={() => setCreating(false)}
         onTask={() => open('/task/new')}
         onMemory={() => open('/memory/new')}
+        onPurchase={() => open('/purchase/new')}
+        onSubscription={() => open('/subscription/new')}
       />
     </View>
   );

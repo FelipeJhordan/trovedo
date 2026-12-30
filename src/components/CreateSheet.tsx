@@ -5,9 +5,16 @@ import { Button } from './Button';
 import { Appear } from './motion';
 import { cardRadius, colors, space } from './theme';
 
-type Props = { visible: boolean; onClose: () => void; onTask: () => void; onMemory: () => void };
+type Props = {
+  visible: boolean;
+  onClose: () => void;
+  onTask: () => void;
+  onMemory: () => void;
+  onPurchase: () => void;
+  onSubscription: () => void;
+};
 
-export function CreateSheet({ visible, onClose, onTask, onMemory }: Props) {
+export function CreateSheet({ visible, onClose, onTask, onMemory, onPurchase, onSubscription }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -16,6 +23,8 @@ export function CreateSheet({ visible, onClose, onTask, onMemory }: Props) {
         <View style={[styles.sheet, { paddingBottom: space(2) + insets.bottom }]}>
           <Button title="Nova tarefa" onPress={onTask} />
           <Button title="Nova lembrança" onPress={onMemory} />
+          <Button title="Nova compra" onPress={onPurchase} />
+          <Button title="Nova assinatura" onPress={onSubscription} />
           <Button title="Cancelar" variant="secondary" onPress={onClose} />
         </View>
       </Appear>
