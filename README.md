@@ -50,4 +50,4 @@ Diária, semanal, mensal ou anual. Concluir guarda a ocorrência e leva a tarefa
 
 ## Backup
 
-Em Ajustes, exporte tudo (com fotos) para um arquivo e restaure depois. O arquivo não tem senha; o limite é de 200 MB.
+Em Ajustes, exporte tudo (com fotos) para um arquivo e restaure depois. O arquivo não tem senha; o limite é de 2 GB.

@@ -7,4 +7,4 @@
 
 - [x] 2.1 Exportar e restaurar em Ajustes
 - [x] 2.2 Testes, typecheck, lint e `openspec validate`
-- [ ] 2.3 Conferir no emulador: exportar, apagar os dados do app e restaurar
+- [x] 2.3 Conferir no emulador: exportar, apagar os dados do app e restaurar
