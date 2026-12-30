@@ -41,7 +41,7 @@ No CI: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIA
 | `repeat`, `repeatDay` | — | Local; a série usa uma única tarefa remota |
 
 ### Estado de vínculo
-Chave própria `trovedo:google-tasks`, fora do backup: `{ links: { [taskId]: { googleId, base: { title, notes, due, done } } } }`. `base` é o último valor sincronizado: comparar com ele mostra quem mudou, sem alterar o tipo `Task`. Vínculo sem tarefa local significa exclusão local. Cópias de histórico são marcadas para nunca subir. O vínculo é gravado após cada operação remota, para uma falha no meio não repetir o que já foi feito.
+Chave própria `trovedo:google-tasks`, fora do backup: `{ links: { [taskId]: { googleId, base: { title, notes, due, done } } } }`. `base` é o último valor sincronizado: comparar com ele mostra quem mudou, sem alterar o tipo `Task`. Vínculo sem tarefa local significa exclusão local. Tarefa concluída sem vínculo não sobe, o que cobre as cópias de histórico. O vínculo é gravado após cada operação remota, para uma falha no meio não repetir o que já foi feito.
 
 ### Ciclo
 1. Listar tudo de `@default` (`showCompleted`, `showHidden`, `showDeleted`, 100 por página). Lista completa em vez de `updatedMin`: simples e suficiente para uso pessoal.
@@ -50,7 +50,7 @@ Chave própria `trovedo:google-tasks`, fora do backup: `{ links: { [taskId]: { g
 Uma sincronização por vez; pedidos durante ela viram uma única repetição. Importação inicial traz só pendentes.
 
 ### Erros
-401: autorizar de novo uma vez. 429, 403 de limite, 5xx e rede: 1, 2, 4, 8, 16 s com variação aleatória, respeitando `Retry-After`. `insert` sem resposta não é repetido na hora: o pareamento da próxima rodada resolve. 404 ao alterar: desfaz o vínculo. Demais 4xx: pula o item e segue. Log sem título, notas ou token.
+401: autorizar de novo uma vez. 429, 403 de limite, 5xx e rede: 1, 2, 4, 8, 16 s com variação aleatória, respeitando `Retry-After`. `insert` sem resposta ou com 5xx não é repetido na hora: o pareamento da próxima rodada resolve. 404 ao alterar: desfaz o vínculo. Demais 4xx: pula o item e segue. Log sem título, notas ou token.
 
 ### Arquivos
 | Arquivo | Ação |
@@ -70,7 +70,7 @@ Uma sincronização por vez; pedidos durante ela viram uma única repetição. I
 ```ts
 test('horário local sobrevive à mudança de data no Google', () => {
   const task = { ...base, due: '2027-01-05', dueTime: '14:30' };
-  const merged = applyRemote(task, { due: '2027-01-08T00:00:00.000Z' });
+  const merged = applyRemote(task, { due: '2027-01-08' });
   assert.deepEqual([merged.due, merged.dueTime], ['2027-01-08', '14:30']);
 });
 

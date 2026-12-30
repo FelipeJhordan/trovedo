@@ -5,8 +5,8 @@
 
 ## 2. Domínio e API
 
-- [ ] 2.1 `googleTasks.ts`: mapeamento e `planSync`, com testes dos cenários
-- [ ] 2.2 `googleTasksApi.ts`: paginação, erros e repetição, com testes
+- [x] 2.1 `googleTasks.ts`: mapeamento e `planSync`, com testes dos cenários
+- [x] 2.2 `googleTasksApi.ts`: paginação, erros e repetição, com testes
 
 ## 3. Integração
 
