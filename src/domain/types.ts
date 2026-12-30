@@ -53,3 +53,45 @@ export interface Settings {
   /** antecedência do aviso, em minutos */
   leadMinutes: number;
 }
+
+export type Cycle = 'monthly' | 'yearly';
+
+export interface Purchase {
+  id: string;
+  title: string;
+  /** valor em centavos */
+  cents: number;
+  /** AAAA-MM-DD */
+  date: string;
+  createdAt: number;
+}
+
+export interface Subscription {
+  id: string;
+  title: string;
+  cents: number;
+  cycle: Cycle;
+  start: string;
+  canceledAt: string | null;
+  /** data limite para cancelar */
+  cancelBy: string | null;
+  /** dias de antecedência do aviso */
+  cancelLead: number;
+  createdAt: number;
+}
+
+export interface PurchaseInput {
+  title: string;
+  amountText: string;
+  dateText: string;
+}
+
+export interface SubscriptionInput {
+  title: string;
+  amountText: string;
+  cycle: Cycle;
+  startText: string;
+  canceledText: string;
+  cancelByText: string;
+  cancelLead: number;
+}

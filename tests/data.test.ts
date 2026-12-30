@@ -100,3 +100,13 @@ test('gravações concorrentes não perdem atualização', async () => {
   ]);
   assert.deepEqual(await repository.read('tasks'), [{ ...task('a'), done: true }, task('c')]);
 });
+
+test('finanças: grava compra e não sobrescreve dado ilegível', async () => {
+  const storage = fakeStorage({ [STORAGE_KEYS.subscriptions]: '{"version":1,"items":[{"id":"x"}]}' });
+  const repository = createRepository(storage);
+  const purchase = { id: 'p1', title: 'Fone', cents: 19990, date: '2027-01-05', createdAt: 1 };
+  await repository.upsert('purchases', 'p1', () => purchase);
+  assert.deepEqual(await repository.read('purchases'), [purchase]);
+  await assert.rejects(repository.remove('subscriptions', 'x'), { message: READ_ERROR });
+  assert.equal(storage.writes, 1);
+});

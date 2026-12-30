@@ -35,6 +35,8 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="memory/[id]" options={{ ...modal, title: 'Lembrança' }} />
           <Stack.Screen name="task/[id]" options={{ ...modal, title: 'Tarefa' }} />
+          <Stack.Screen name="purchase/[id]" options={{ ...modal, title: 'Compra' }} />
+          <Stack.Screen name="subscription/[id]" options={{ ...modal, title: 'Assinatura' }} />
           <Stack.Screen name="settings" options={{ title: 'Ajustes' }} />
         </Stack>
       </StoreProvider>

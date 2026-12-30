@@ -1,6 +1,6 @@
 // Puro (sem React/Expo): o armazenamento é injetado para rodar em `node --test`.
 import { parseTime } from '../domain/reminders.ts';
-import type { Memory, Task } from '../domain/types.ts';
+import type { Memory, Purchase, Subscription, Task } from '../domain/types.ts';
 
 export interface KeyValueStorage {
   getItem(key: string): Promise<string | null>;
@@ -10,6 +10,8 @@ export interface KeyValueStorage {
 export interface Collections {
   memories: Memory;
   tasks: Task;
+  purchases: Purchase;
+  subscriptions: Subscription;
 }
 
 export type CollectionName = keyof Collections;
@@ -18,6 +20,8 @@ export const SCHEMA_VERSION = 1;
 export const STORAGE_KEYS: Record<CollectionName, string> = {
   memories: 'trovedo:memories',
   tasks: 'trovedo:tasks',
+  purchases: 'trovedo:purchases',
+  subscriptions: 'trovedo:subscriptions',
 };
 
 export const READ_ERROR = 'Não foi possível ler os dados salvos. Nada foi alterado.';
@@ -33,6 +37,9 @@ const isRecord = (value: unknown): value is Fields =>
 const hasBase = (item: Fields) =>
   isText(item.id) && item.id !== '' && isText(item.title) && Number.isFinite(item.createdAt);
 
+const isCents = (value: unknown) => Number.isInteger(value) && (value as number) > 0;
+const isOptionalDate = (value: unknown) => value === null || isDate(value);
+
 const validators: Record<CollectionName, (item: Fields) => boolean> = {
   memories: (item) =>
     hasBase(item) &&
@@ -47,6 +54,15 @@ const validators: Record<CollectionName, (item: Fields) => boolean> = {
     (item.dueTime === undefined || item.dueTime === null || isTime(item.dueTime)) &&
     ['low', 'medium', 'high'].includes(item.priority as string) &&
     typeof item.done === 'boolean',
+  purchases: (item) => hasBase(item) && isCents(item.cents) && isDate(item.date),
+  subscriptions: (item) =>
+    hasBase(item) &&
+    isCents(item.cents) &&
+    ['monthly', 'yearly'].includes(item.cycle as string) &&
+    isDate(item.start) &&
+    isOptionalDate(item.canceledAt) &&
+    isOptionalDate(item.cancelBy) &&
+    Number.isInteger(item.cancelLead),
 };
 
 function parse<K extends CollectionName>(name: K, raw: string): Collections[K][] {
