@@ -39,3 +39,7 @@ npm test
 - Lembretes não funcionam na web, só no celular.
 - No Android o aviso pode **atrasar**: o app não usa a permissão de alarme exato. A economia de bateria de alguns fabricantes também pode atrasar ou bloquear o aviso.
 - São agendados no máximo os 60 avisos mais próximos; os demais entram quando o app é aberto ou uma tarefa muda.
+
+## Finanças
+
+Registro local de compras e assinaturas (em reais), relatório mensal em CSV e aviso para cancelar uma assinatura 1, 3 ou 7 dias antes da data limite.
