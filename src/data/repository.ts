@@ -65,18 +65,24 @@ const validators: Record<CollectionName, (item: Fields) => boolean> = {
     Number.isInteger(item.cancelLead),
 };
 
-function parse<K extends CollectionName>(name: K, raw: string): Collections[K][] {
-  const data: unknown = JSON.parse(raw);
-  if (!isRecord(data) || data.version !== SCHEMA_VERSION || !Array.isArray(data.items)) {
-    throw new Error('Formato ou versão de esquema desconhecidos');
-  }
+/** Valida a lista inteira de uma coleção; usado na leitura e na restauração. */
+export function parseItems<K extends CollectionName>(name: K, list: unknown): Collections[K][] {
+  if (!Array.isArray(list)) throw new Error('Lista ausente');
   // Um item inválido invalida a coleção: descartá-lo o apagaria na próxima gravação.
-  if (!data.items.every((item) => isRecord(item) && validators[name](item))) {
+  if (!list.every((item) => isRecord(item) && validators[name](item))) {
     throw new Error('Item inválido');
   }
   // Tarefas salvas antes do horário do prazo não têm o campo.
-  const items = name === 'tasks' ? data.items.map((item) => ({ dueTime: null, ...item })) : data.items;
+  const items = name === 'tasks' ? list.map((item) => ({ dueTime: null, ...item })) : list;
   return items as Collections[K][];
+}
+
+function parse<K extends CollectionName>(name: K, raw: string): Collections[K][] {
+  const data: unknown = JSON.parse(raw);
+  if (!isRecord(data) || data.version !== SCHEMA_VERSION) {
+    throw new Error('Formato ou versão de esquema desconhecidos');
+  }
+  return parseItems(name, data.items);
 }
 
 export function createRepository(storage: KeyValueStorage) {
@@ -116,9 +122,32 @@ export function createRepository(storage: KeyValueStorage) {
     return result;
   }
 
+  // Grava todas as coleções ou nenhuma: em falha, devolve o texto anterior de cada chave.
+  function replaceAll(data: { [K in CollectionName]: Collections[K][] }): Promise<void> {
+    const names = Object.keys(STORAGE_KEYS) as CollectionName[];
+    const run = async () => {
+      const previous: [string, string | null][] = [];
+      try {
+        for (const name of names) {
+          const key = STORAGE_KEYS[name];
+          previous.push([key, await storage.getItem(key)]);
+          await storage.setItem(key, JSON.stringify({ version: SCHEMA_VERSION, items: data[name] }));
+        }
+      } catch (cause) {
+        const empty = JSON.stringify({ version: SCHEMA_VERSION, items: [] });
+        for (const [key, raw] of previous) await storage.setItem(key, raw ?? empty);
+        throw new Error(WRITE_ERROR, { cause });
+      }
+    };
+    const result = Promise.all(names.map((name) => queues[name]?.catch(() => {}))).then(run);
+    for (const name of names) queues[name] = result;
+    return result;
+  }
+
   return {
     read,
     update,
+    replaceAll,
     /** Insere ou substitui pelo id; `build` recebe o registro atual, se existir. */
     async upsert<K extends CollectionName>(
       name: K,
