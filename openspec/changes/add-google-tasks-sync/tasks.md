@@ -10,9 +10,9 @@
 
 ## 3. Integração
 
-- [ ] 3.1 Módulo `google-auth` com `authorize` e `revoke`
-- [ ] 3.2 `googleSync.ts`, vínculo e gatilhos no `store.tsx`
-- [ ] 3.3 Seção nos Ajustes e limpeza do vínculo ao restaurar
+- [x] 3.1 Módulo `google-auth` com `authorize` e `revoke`
+- [x] 3.2 `googleSync.ts`, vínculo e gatilhos no `store.tsx`
+- [x] 3.3 Seção nos Ajustes e limpeza do vínculo ao restaurar
 - [ ] 3.4 Assinatura própria no workflow
 
 ## 4. Verificação

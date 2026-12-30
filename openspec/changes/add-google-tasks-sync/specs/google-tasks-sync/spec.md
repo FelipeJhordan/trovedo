@@ -49,6 +49,10 @@ O sistema SHALL enviar ao Google somente campos alterados no Trovedo e preservar
 - **WHEN** uma tarefa recorrente é concluída em qualquer dos lados
 - **THEN** a tarefa vinculada volta a pendente com a próxima data e a cópia de histórico não é enviada
 
+#### Scenario: Série perde a data no Google
+- **WHEN** uma tarefa recorrente é concluída e fica sem data no Google
+- **THEN** ela é concluída no Trovedo e deixa de repetir
+
 ### Requirement: Sem duplicação
 O sistema SHALL vincular, em vez de criar, tarefas sem vínculo com mesmo título, data e estado.
 

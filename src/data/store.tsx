@@ -46,6 +46,7 @@ import {
 } from './reminders';
 import { createRepository, READ_ERROR } from './repository';
 import { loadSettings, storeSettings } from './settings';
+import { useGoogleSync } from './useGoogleSync';
 
 type SaveResult<I> = { ok: true } | { ok: false; errors: FieldErrors<I> };
 
@@ -60,6 +61,7 @@ interface State {
 }
 
 interface Store extends State {
+  google: Pick<ReturnType<typeof useGoogleSync>, 'status' | 'connect' | 'disconnect' | 'syncNow'>;
   permission: ReminderPermission;
   reminderError: string | null;
   saveSettings(next: Settings): Promise<void>;
@@ -189,6 +191,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => subscription.remove();
   }, [status, reconcile]);
 
+  const applySynced = useCallback((synced: Task[]) => setState((s) => ({ ...s, tasks: synced })), []);
+  const { replacingData, status: googleStatus, connect, disconnect, syncNow } = useGoogleSync(
+    status === 'ready',
+    tasks,
+    repository,
+    applySynced,
+  );
+  const google = useMemo(
+    () => ({ status: googleStatus, connect, disconnect, syncNow }),
+    [googleStatus, connect, disconnect, syncNow],
+  );
+
   const actions = useMemo(() => {
     const assertReady = () => {
       if (status !== 'ready') {
@@ -205,7 +219,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       async restoreData(backup: PickedBackup) {
         assertReady();
-        await restoreBackup(repository, backup);
+        await replacingData(() => restoreBackup(repository, backup));
         const [memories, tasks, purchases, subscriptions, settings] = await Promise.all([
           repository.read('memories'),
           repository.read('tasks'),
@@ -327,11 +341,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setState((s) => ({ ...s, subscriptions: list }));
       },
     };
-  }, [status, enqueueReminders]);
+  }, [status, enqueueReminders, replacingData]);
 
   const value = useMemo(
-    () => ({ ...state, permission, reminderError, ...actions }),
-    [state, permission, reminderError, actions],
+    () => ({ ...state, permission, reminderError, google, ...actions }),
+    [state, permission, reminderError, google, actions],
   );
 
   return <StoreContext value={value}>{children}</StoreContext>;
