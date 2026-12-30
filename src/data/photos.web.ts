@@ -25,3 +25,12 @@ export function resolvePhoto(photo: string): string {
 
 // A data URI some junto com o registro.
 export async function removePhoto(_photo: string): Promise<void> {}
+
+// Na web a foto já é um data URI dentro do registro: não há arquivo separado.
+export async function readPhotoBase64(_photo: string): Promise<string> {
+  throw new Error('Foto sem arquivo na web.');
+}
+
+export async function writePhotoBase64(_original: string, _content: string): Promise<string> {
+  throw new Error('Este backup precisa ser restaurado no celular.');
+}

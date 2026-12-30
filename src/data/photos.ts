@@ -38,3 +38,16 @@ export async function removePhoto(photo: string): Promise<void> {
   const file = new File(Paths.document, photo);
   if (file.exists) file.delete();
 }
+
+export async function readPhotoBase64(photo: string): Promise<string> {
+  return new File(Paths.document, photo).base64();
+}
+
+/** Grava uma foto restaurada com nome novo e devolve o caminho relativo. */
+export async function writePhotoBase64(original: string, content: string): Promise<string> {
+  const extension = /\.[a-z0-9]+$/i.exec(original)?.[0].toLowerCase() ?? '.jpg';
+  const name = `${newId()}${extension}`;
+  new Directory(Paths.document, FOLDER).create({ intermediates: true, idempotent: true });
+  await new File(Paths.document, FOLDER, name).write(content, { encoding: 'base64' });
+  return `${FOLDER}/${name}`;
+}

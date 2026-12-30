@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Card } from '../components/Card';
+import { BackupSection } from '../components/BackupSection';
 import { Chip } from '../components/Chip';
 import { Screen } from '../components/Screen';
 import { colors, space } from '../components/theme';
@@ -26,6 +27,7 @@ export default function SettingsScreen() {
     return (
       <Screen>
         <Text style={styles.text}>Os lembretes só funcionam no celular.</Text>
+        <BackupSection />
       </Screen>
     );
   }
@@ -94,6 +96,8 @@ export default function SettingsScreen() {
           <Text style={styles.muted}>Vale para todas as tarefas com prazo. Sem horário, o prazo conta como 09:00.</Text>
         </>
       ) : null}
+
+      <BackupSection />
     </Screen>
   );
 }
